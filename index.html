@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>桃園週末吃喝玩樂收藏（公開版）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#f6e7cd; --surface:#fffaf0; --surface-alt:#f1dcb6;
+  --text:#3e2a18; --dim:#7d6248; --border:#dec08f;
+  --accent:#b1501d; --on-accent:#fff7ea;
+  --accent-coffee:#7a4a21; --accent-leaf:#5f7350; --accent-warm:#dd8f22;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#211509; --surface:#2f1f10; --surface-alt:#453017;
+    --text:#f6ead3; --dim:#c8a87e; --border:#5d422a;
+    --accent:#eda15f; --on-accent:#2c1a08;
+    --accent-coffee:#d9a05f; --accent-leaf:#a9bd8d; --accent-warm:#f0b95e;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-size:16px;line-height:1.6;padding-bottom:max(env(safe-area-inset-bottom,0px),0px)}
+button,[role="button"],select,summary,a.btn,input:not([type="checkbox"],[type="radio"]){min-height:2rem}
+.font-display{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif}
+.wrap{max-width:768px;margin:0 auto;padding:0 16px 120px}
+header{padding:20px 0 8px}
+h1{font-family:"Noto Serif TC",serif;font-size:30px;font-weight:900;line-height:1.35;margin:0}
+.lede{margin:6px 0 0;color:var(--dim);font-size:14px;line-height:1.7}
+.map-head{margin-top:12px;background:var(--accent-coffee);color:#fff7ea;border-radius:16px 16px 0 0;padding:10px 16px}
+.map-head h2{margin:0;font-family:"Noto Serif TC",serif;font-size:18px;font-weight:700}
+.map-head h2 span{font-size:13px;font-weight:500;opacity:.9}
+.map-box{border:2px solid var(--accent-coffee);border-top:0;border-radius:0 0 16px 16px;overflow:hidden;background:var(--surface);position:relative;z-index:0}
+#map{height:360px;width:100%}
+@media(min-width:640px){#map{height:440px}}
+.map-note{margin-top:8px;display:flex;gap:6px;align-items:flex-start;font-size:12px;line-height:1.6;color:var(--dim)}
+.home-chip{display:inline-flex;flex-shrink:0;align-items:center;gap:4px;background:#1d4ed8;color:#fff;font-weight:700;border-radius:999px;padding:2px 8px;font-size:12px}
+.leaflet-container{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:#e9e2d2}
+.leaflet-div-icon.place-marker-icon,.leaflet-div-icon.home-marker-icon{background:transparent;border:none}
+.map-pin{position:relative;display:block;width:34px;height:42px;cursor:pointer}
+.map-pin-num{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9999px;background:var(--accent);color:#fff7ea;border:2px solid #fff7ea;font-size:15px;font-weight:800;line-height:1;box-shadow:0 1px 6px rgba(62,42,24,.55)}
+.map-pin::after{content:"";position:absolute;left:50%;top:31px;transform:translateX(-50%);border:6px solid transparent;border-top:9px solid var(--accent);border-bottom:none}
+.map-pin--selected .map-pin-num{background:#1d4ed8;transform:scale(1.18)}
+.map-pin--selected::after{border-top-color:#1d4ed8}
+.home-pin{display:inline-flex;align-items:center;gap:5px;width:148px;justify-content:center;padding:7px 10px;border-radius:9999px;background:#1d4ed8;color:#fff;border:2px solid #fff;font-size:13px;font-weight:700;line-height:1;white-space:nowrap;box-shadow:0 2px 8px rgba(29,78,216,.55)}
+.leaflet-popup-content{font-family:"Noto Sans TC",sans-serif;font-size:14px;line-height:1.55;color:#3e2a18}
+.map-popup-hint{color:#7d6248;font-size:12px}
+.leaflet-bar a{width:40px;height:40px;line-height:40px;font-size:20px}
+.filters{margin-top:20px;display:flex;flex-direction:column;gap:12px}
+.chip-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.chip-row .lbl{width:36px;flex-shrink:0;font-size:14px;color:var(--dim)}
+.chip{display:inline-flex;min-height:40px;align-items:center;gap:4px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:8px 14px;font-size:15px;cursor:pointer;font:inherit}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--on-accent);font-weight:600}
+.sticky-filters{position:sticky;top:0;z-index:30;margin:16px -16px 0;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.sticky-filters .lbl{width:74px}
+.list{margin-top:20px;display:flex;flex-direction:column;gap:16px}
+.card{overflow:hidden;border-radius:16px;border:1px solid var(--border);background:var(--surface)}
+.card.selected{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent)}
+.card-band{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 16px;font-size:14px;font-weight:600;color:#fff7ea}
+.pin-num{display:flex;height:24px;width:24px;flex-shrink:0;align-items:center;justify-content:center;border-radius:999px;background:#fff7ea;font-size:13px;font-weight:900}
+.card-dist{margin-left:auto;font-size:13px;font-weight:500;white-space:nowrap}
+.card-body{padding:12px 16px 16px}
+.card-body h2{margin:0;font-family:"Noto Serif TC",serif;font-size:20px;font-weight:700;line-height:1.4;display:flex;align-items:flex-start;gap:8px}
+.card-body h2 .name{flex:1;min-width:0}
+.fav-badge{display:inline-flex;flex-shrink:0;align-items:center;gap:4px;margin-top:2px;background:var(--accent);color:var(--on-accent);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;font-family:"Noto Sans TC",sans-serif}
+.desc{margin:8px 0 0;font-size:15px;line-height:1.7}
+.highlight{margin-top:12px;border-radius:12px;background:var(--surface-alt);padding:10px 12px;font-size:15px;line-height:1.7}
+.highlight b{color:var(--accent-coffee)}
+.facts{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fact{border-radius:12px;background:var(--surface-alt);padding:10px 12px}
+.fact.wide{grid-column:span 2}
+.fact dt{font-size:12px;font-weight:500;color:var(--dim);margin:0}
+.fact dd{margin:4px 0 0;font-size:15px;font-weight:700}
+.fact dd.hot{color:var(--accent-leaf)}
+.fact dd .sub{margin-left:6px;font-size:13px;font-weight:500;color:var(--dim)}
+.meta-lines{margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--dim)}
+.tags{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0}
+.tags li{border:1px solid var(--border);border-radius:999px;padding:2px 8px;font-size:12px}
+.links{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:6px;border-radius:10px;text-decoration:none;font-weight:700}
+.btn-booking{min-height:48px;background:var(--accent);color:var(--on-accent);padding:10px 16px;font-size:16px}
+.btn-gmap{min-height:40px;background:var(--accent-coffee);color:#fff7ea;padding:8px 12px;font-size:14px;font-weight:500}
+.btn-dir{min-height:40px;border:1px solid var(--border);color:var(--text);padding:8px 12px;font-size:14px;font-weight:500;background:transparent}
+.empty{border:1px dashed var(--border);border-radius:14px;background:var(--surface);padding:32px 16px;text-align:center;color:var(--dim)}
+.bottom-bar{position:fixed;left:0;right:0;bottom:0;z-index:40;border-top:1px solid var(--border);background:var(--surface);box-shadow:0 -2px 12px rgba(62,42,24,.18);padding-bottom:env(safe-area-inset-bottom,0px)}
+.bottom-bar .inner{max-width:768px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:10px 16px}
+.bottom-bar .note{flex:1;font-size:13px;color:var(--dim);line-height:1.5;min-width:0}
+.to-map{flex-shrink:0;display:inline-flex;min-height:48px;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--accent-coffee);color:#fff7ea;padding:10px 16px;font-size:15px;font-weight:700;cursor:pointer;font:inherit;box-shadow:0 2px 8px rgba(62,42,24,.35)}
+footer{margin-top:28px;font-size:12px;color:var(--dim);line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 class="font-display">這個週末，去哪裡？</h1>
+    <p class="lede">桃園週末吃喝玩樂收藏的公開版：共 23 間咖啡廳、餐廳和景點，內容是 2026 年 12 月 11 日 的快照。標著愛心的，是收藏的人自己按過「我的最愛」的店。</p>
+  </header>
+
+  <section id="top-map" aria-label="收藏地圖">
+    <div class="map-head"><h2 class="font-display">週末地圖 <span>· 點圖釘會跳到下面那間店的卡片</span></h2></div>
+    <div class="map-box"><div id="map" role="application" aria-label="桃園收藏互動地圖：可以拖動和縮放，點編號圖釘會跳到下面對應的店家卡片"></div></div>
+    <p class="map-note"><span class="home-chip">⌂ 平鎮高中（我家）</span><span>深藍色標記是平鎮高中，當作離家遠近的基準。地圖可以手指拖動、雙指放大縮小，右下角也有 ＋／－ 按鈕；紅色編號圖釘跟下面卡片上的編號一樣。</span></p>
+  </section>
+
+  <section class="filters" aria-label="篩選">
+    <div class="chip-row"><span class="lbl">類別</span><span id="cat-chips"></span></div>
+  </section>
+
+  <div class="sticky-filters" aria-label="午餐與訂位篩選">
+    <div class="chip-row"><span class="lbl">咖啡廳午餐</span><span id="lunch-chips"></span></div>
+    <div class="chip-row"><span class="lbl">網路訂位</span><span id="booking-chips"></span></div>
+  </div>
+
+  <section class="list" id="list" aria-label="收藏清單"></section>
+
+  <footer>資料快照：2026 年 12 月 11 日。營業時間、訂位與座位數以店家最新公告為準；出發前建議先點「在 Google 地圖開啟」確認。</footer>
+</div>
+
+<div class="bottom-bar"><div class="inner">
+  <span class="note">公開版只能看，不能加入最愛或刪除。</span>
+  <button type="button" class="to-map" id="to-map" aria-label="回到頁首的地圖">🗺 回地圖 ↑</button>
+</div></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+var PLACES = [{"id": 27, "name": "漫步藍咖啡 觀音店", "category": "coffee", "area": "觀音", "address": "桃園市觀音區學文路135號1樓", "description": "2026年5月開幕的觀音咖啡廳，不限時、沒有低消，有插座和Wi-Fi，從早上八點開到傍晚。供應全日早午餐、義大利麵和手作甜點，店裡有店貓店狗，窗外還能看飛機起飛，很適合帶家人來放空一下午。", "hours": "08:00–17:00", "reservable": "unknown", "bookingUrl": "", "lunchFood": "hot", "seats": "約20席", "highlight": "不限時、無低消的觀音咖啡廳，店貓店狗陪坐還能看飛機起飛", "priceNote": "", "tags": ["不限時", "寵物友善", "新開幕"], "favorite": true, "lat": 25.04620771, "lng": 121.1455686}, {"id": 25, "name": "馬柒早午餐", "category": "restaurant", "area": "青埔", "address": "桃園市大園區青峰路二段232號", "description": "2026年新開幕的韓系早午餐，鄰近橫山書法藝術館和華泰名品城。除了西式早午餐和義大利麵，還融入韓式創意料理；是少見的寵物友善餐廳，毛小孩可以落地陪吃，還有寵物專屬餐點。", "hours": "10:00–18:00（週三公休）", "reservable": "unknown", "bookingUrl": "", "lunchFood": "unknown", "seats": "無法確認", "highlight": "韓系早午餐＋寵物專屬餐點，毛小孩能落地陪吃", "priceNote": "低消200元／人（國小以下免低消）", "tags": ["早午餐", "寵物友善", "新開幕"], "favorite": false, "lat": 25.01980391, "lng": 121.22420582}, {"id": 24, "name": "北橫之驛咖啡", "category": "coffee", "area": "大溪", "address": "桃園市大溪區復興路一段896號（北橫遊客中心）", "description": "2026年3月在北橫遊客中心開幕的植物系玻璃屋咖啡館，就在北橫公路起點。挑高空間種滿綠色植物，停車方便，寵物可以上椅，去大溪或往北橫玩的時候很適合當第一站。", "hours": "09:00–18:00（週二公休）", "reservable": "unknown", "bookingUrl": "", "lunchFood": "hot", "seats": "無法確認", "highlight": "北橫起點的植物系玻璃屋，免費停車場、寵物可上椅", "priceNote": "", "tags": ["寵物友善", "有停車場", "新開幕"], "favorite": false, "lat": 24.84912576, "lng": 121.28519929}, {"id": 23, "name": "來春小院", "category": "restaurant", "area": "龍潭", "address": "桃園市龍潭區佳安西路4巷1弄9號", "description": "2026年11月在龍潭十一份觀光文化園區老宿舍群新開幕的中式茶館，主打當天手作的客家米食、西式甜點和冷泡茶，老屋裡外種滿綠色植物。喝完茶還能順遊十一份園區，適合安排龍潭半日遊。", "hours": "", "reservable": "unknown", "bookingUrl": "", "lunchFood": "unknown", "seats": "無法確認", "highlight": "老宿舍改的中式茶館，手作客家米食＋蜂蜜瑪德蓮，順遊十一份園區", "priceNote": "蜂蜜瑪德蓮一顆65元", "tags": ["台式", "寵物友善", "新開幕"], "favorite": false, "lat": 24.83618, "lng": 121.23882}, {"id": 22, "name": "CoffeeX 99.9%無咖啡因咖啡專賣店", "category": "coffee", "area": "龍潭", "address": "桃園市龍潭區聖亭路121巷3-1號", "description": "2026年12月在龍潭樂農匯旁開始試營運的無咖啡因咖啡專賣店。義式系列標示99.9%無咖啡因，也有拼配自家莊園豆的50%低咖啡因手沖，大片窗景配木桌光影，下午想喝咖啡又怕晚上睡不著的人最適合。", "hours": "平日 11:30–17:00、假日 11:00–17:00（週二、週三公休）", "reservable": "unknown", "bookingUrl": "", "lunchFood": "desserts", "seats": "無法確認", "highlight": "99.9%無咖啡因專賣，下午喝咖啡也不怕晚上睡不著", "priceNote": "", "tags": ["手沖", "新開幕"], "favorite": false, "lat": 24.86647, "lng": 121.20662}, {"id": 20, "name": "中原傳奇咖啡 藝文旗艦店", "category": "coffee", "area": "桃園區", "address": "桃園市桃園區中寧街9巷1號", "description": "越南咖啡龍頭中原傳奇的全台首間實體店，2026年4月2日在藝文特區開幕。四層樓純白建築，離桃園市立圖書館總館走路約5分鐘，一樓有手沖感官體驗區，除了道地滴漏咖啡也有越式河粉，吃完還能順逛總圖。", "hours": "每天 10:00–20:00", "reservable": "unknown", "bookingUrl": "", "lunchFood": "hot", "seats": "無法確認", "highlight": "越南咖啡龍頭全台首店，滴漏咖啡配手沖體驗區，總圖旁邊順遊剛好", "priceNote": "", "tags": ["手沖", "適合帶家人", "新開幕"], "favorite": false, "lat": 25.01826153, "lng": 121.29655102}, {"id": 19, "name": "舟日咖啡", "category": "coffee", "area": "新屋", "address": "桃園市新屋區永安里新港路 166 號", "description": "2026 年新開幕，位於後湖溪生態園區內。湖畔三角玻璃屋，大片落地窗看潟湖景色，園區免門票，可順玩獨木舟／SUP；無低消、不限時、寵物友善、免費 WiFi，均消約 110 元。週一公休。", "hours": "10:00–18:00，週一公休", "reservable": "cannot", "bookingUrl": "", "lunchFood": "desserts", "seats": "無法確認", "highlight": "湖畔三角玻璃屋，看潟湖景色＋免門票園區", "priceNote": "均消約 110 元", "tags": ["咖啡廳", "湖景", "玻璃屋", "新屋"], "favorite": false, "lat": 24.99438575, "lng": 121.01974398}, {"id": 18, "name": "後湖溪生態園區", "category": "attraction", "area": "新屋", "address": "桃園市新屋區新港路 166 號", "description": "2026 年 4 月 21 日正式開幕營運，桃園海線新亮點。潟湖水域平穩，夕陽獨木舟＋SUP 體驗，園區免門票，園區內就有舟日咖啡可休息，適合親子半日遊；可搭配永安漁港、綠色隧道。水上活動以六、日及國定假日為主。", "hours": "水上活動 09:00–17:00（六、日及國定假日為主）", "reservable": "unknown", "bookingUrl": "", "lunchFood": "unknown", "seats": "無法確認", "highlight": "桃園海線新亮點，夕陽獨木舟＋SUP", "priceNote": "園區免門票", "tags": ["景點", "親子", "獨木舟", "新屋"], "favorite": false, "lat": 24.98835, "lng": 121.01801}, {"id": 17, "name": "ALI VISION BAKING SPACE", "category": "coffee", "area": "大溪", "address": "桃園市大溪區大鶯路 449 巷 18 號", "description": "2026 年 8 月新開幕的白色玻璃屋獨棟咖啡廳，攝影師老闆開的空間工作室，下午茶套餐 250 元起（飲品＋甜點），不收服務費，附設免費停車場。", "hours": "12:30–17:30", "reservable": "unknown", "bookingUrl": "", "lunchFood": "hot", "seats": "無法確認", "highlight": "白色玻璃屋獨棟咖啡廳，下午茶套餐 250 元起", "priceNote": "下午茶套餐 250 元起", "tags": ["咖啡廳", "玻璃屋", "下午茶", "大溪"], "favorite": false, "lat": 24.90633135, "lng": 121.29368803}, {"id": 16, "name": "ふふや FuFuya", "category": "coffee", "area": "八德", "address": "桃園市八德區介壽路二段 133 巷 117 號", "description": "2026 年 3 月新開幕的日系木質調甜點咖啡廳，手工戚風蛋糕（香草草莓綠葡萄蛋糕 200 元）＋焦糖烤布丁，店貓店狗出沒，寵物友善，鄰近大湳森林公園可順遊散步。無訂位服務，現場候位；假日用餐限時 90 分鐘。週一公休。", "hours": "11:00–17:30，週一公休", "reservable": "cannot", "bookingUrl": "", "lunchFood": "hot", "seats": "無法確認", "highlight": "日系甜點咖啡廳，手工戚風蛋糕＋店貓店狗", "priceNote": "戚風蛋糕 200 元", "tags": ["咖啡廳", "甜點", "日系", "八德"], "favorite": false, "lat": 24.95704095, "lng": 121.30034774}, {"id": 15, "name": "漫光 MÀN LIGHT", "category": "restaurant", "area": "八德", "address": "桃園市八德區榮興路 6 號 2 樓", "description": "2026 年 1 月開幕，大湳滯洪池畔的湖景餐廳，全自助 Buffet。平日下午茶 399 元、午晚餐 599 元（另加 10%），免費停車。週一、二公休。", "hours": "週三至週日 午餐 11:30–14:00、下午茶 14:30–16:30、晚餐 17:30–21:00", "reservable": "can", "bookingUrl": "https://inline.app/booking/-Og5OUTLZ-S38UO-orwX:inline-live-3/-Og5OU_JQZALUFBRS9D3", "lunchFood": "unknown", "seats": "無法確認", "highlight": "最美湖景餐廳，全自助 Buffet＋免費停車", "priceNote": "午晚餐 599 元＋10%", "tags": ["餐廳", "湖景", "自助餐", "八德"], "favorite": false, "lat": 24.93946, "lng": 121.30474}, {"id": 14, "name": "卡啡那 CAFFAINA 桃園春日館", "category": "coffee", "area": "桃園區", "address": "桃園市桃園區春日路 513 號", "description": "2026 年 11 月新開幕，進駐小檜溪置地生活廣場。號稱全台最美藝廊咖啡館，精品咖啡＋法式甜點＋義大利麵，藝術空間氛圍，逛新商場順便喝咖啡。營業時間不同來源有出入，出發前建議確認。", "hours": "週日至週四 08:00–21:30、週五至週六 08:00–22:00", "reservable": "unknown", "bookingUrl": "", "lunchFood": "hot", "seats": "無法確認", "highlight": "全台最美藝廊咖啡館，精品咖啡＋法式甜點", "priceNote": "義大利麵、法式甜點", "tags": ["咖啡廳", "藝廊", "甜點", "桃園區"], "favorite": false, "lat": 25.00413, "lng": 121.31264}, {"id": 13, "name": "鹿途咖啡", "category": "coffee", "area": "龍潭", "address": "桃園市龍潭區大同路 171 號", "description": "2026 年 5 月 8 日正式開幕（4 月 13 日試營運，從平鎮搬遷至龍潭的新店面）。森林系植物園咖啡廳，整間店被鹿角蕨與綠植包圍，親子友善、寵物友善，早午餐＋下午茶。假日人多建議先電話訂位。", "hours": "09:30–21:00，週三、週四休", "reservable": "unknown", "bookingUrl": "", "lunchFood": "hot", "seats": "無法確認", "highlight": "森林系植物園咖啡廳，被鹿角蕨包圍", "priceNote": "早午餐＋下午茶", "tags": ["咖啡廳", "植物園", "親子", "龍潭"], "favorite": false, "lat": 24.86144, "lng": 121.21974}, {"id": 12, "name": "R.B.C COFFEE HEAD", "category": "coffee", "area": "青埔", "address": "桃園市中壢區永春路 173 號", "description": "銀白色圓頂「太空站」建築，第二階段新店面 2025 年底落成。自家烘焙單品豆，水洗到厭氧處理法都能品嘗（例如天堂 92 莊園藝妓手沖），半圓拱形挑高空間很有未來感，提拉米蘇、肉桂捲也受推。全預約制，沒預約只能外帶；內用限時 90 分鐘、低消每人一杯飲品。", "hours": "09:30–18:00，週三公休", "reservable": "can", "bookingUrl": "https://inline.app/booking/-OciiDEkknXEkPPUXAzP:inline-live-3/-OciiDNvBtsSgW_g0xXS?language=zh-tw", "lunchFood": "desserts", "seats": "約 20 席", "highlight": "淺焙手沖最講究的一間，自家烘焙單品豆＋藝妓手沖", "priceNote": "低消每人一杯飲品", "tags": ["咖啡廳", "淺焙手沖", "自家烘焙", "預約制"], "favorite": false, "lat": 25.01383776, "lng": 121.20493876}, {"id": 10, "name": "我家牛排 平鎮旗艦店", "category": "restaurant", "area": "平鎮", "address": "桃園市平鎮區坤慶路 1 號 102 室", "description": "2026 年 5 月 5 日開幕的平鎮旗艦店。自助吧 390 元＋10% 起吃到飽，百道冷盤、熱食、炸物、湯品、蒸點、沙拉、甜點，排餐 420 元起；平鎮店限定滇緬創意料理（檸檬魚、雲南炒米干、椒麻雞）。尖峰時段限時 120 分鐘，附設停車場。", "hours": "每天 11:00–22:00（最後收客 20:30）", "reservable": "can", "bookingUrl": "https://inline.app/booking/-MFTJpLSegJk1aZkI0-2:inline-live-1/-Oq5bUfra7oU2ANKt_aD?language=zh-tw", "lunchFood": "unknown", "seats": "無法確認", "highlight": "自助吧吃到飽＋平鎮店限定滇緬料理", "priceNote": "自助吧 390 元＋10% 起", "tags": ["餐廳", "牛排", "吃到飽", "家庭聚餐"], "favorite": false, "lat": 24.90244332, "lng": 121.21234086}, {"id": 8, "name": "MINI.D 中壢公園館", "category": "coffee", "area": "中壢", "address": "桃園市中壢區延平路 361 號", "description": "多那之集團 MINI.D 新分店，2026 年 7 月新開幕。獨棟清水模挑高兩層樓，大片落地窗，門口就是一大片綠色草地，適合帶家人小孩跑跳；不限時、有 Wi-Fi 和插座，地下室有付費停車場。", "hours": "每天 08:00–18:00", "reservable": "unknown", "bookingUrl": "", "lunchFood": "hot", "seats": "無法確認", "highlight": "門口大草地＋挑高落地窗，帶小孩放電最方便", "priceNote": "手沖花蝴蝶耶加雪菲 G1 155 元", "tags": ["咖啡廳", "手沖", "親子", "不限時"], "favorite": false, "lat": 24.95974, "lng": 121.22539}, {"id": 7, "name": "皿皿 新中式定食料理", "category": "restaurant", "area": "青埔", "address": "桃園市大園區大智路 99 號", "description": "2025 年 10 月開幕的新中式定食料理，一人一套精緻擺盤、質感空間，均消約 530 元；必點金桂花梅子釀雞、酸白菜炒豬肉。橫山書法藝術公園旁，吃完還能順遊書法公園。4 人以上要來電訂位、不接 7 人以上，用餐限時 1.5 小時。", "hours": "11:30–16:00、17:30–21:00", "reservable": "can", "bookingUrl": "https://inline.app/booking/-O_AeP2x27KxzIz1UUK2:inline-live-3/-O_AeP9Zpf9r4HbA0fLp?language=zh-tw", "lunchFood": "unknown", "seats": "無法確認", "highlight": "新中式一人一套定食，精緻擺盤＋書法公園順遊", "priceNote": "均消約 530 元", "tags": ["餐廳", "台式", "定食", "青埔"], "favorite": false, "lat": 25.02275091, "lng": 121.21695701}, {"id": 6, "name": "輕綠舍二店 The LITE", "category": "coffee", "area": "青埔", "address": "桃園市中壢區領航南路三段 315 號", "description": "人氣早午餐輕綠舍的二店，2026 年 5 月新開業。大片落地窗、回字型環繞吧台、木質調混工業風，還有共享長桌適合多人；有手沖咖啡，寵物友善，部分座位有插座和免費 Wi-Fi。高鐵桃園站步行約 12 分鐘。", "hours": "每天 08:00–17:00", "reservable": "unknown", "bookingUrl": "", "lunchFood": "hot", "seats": "無法確認", "highlight": "共享長桌＋手沖咖啡，適合多人一起吃早午餐", "priceNote": "蜂蜜黑麥烤起司三明治 165 元", "tags": ["咖啡廳", "手沖", "早午餐", "寵物友善"], "favorite": false, "lat": 25.01299011, "lng": 121.2208475}, {"id": 5, "name": "萃 99'Caffee 新農旗艦店", "category": "restaurant", "area": "楊梅", "address": "楊梅區新農街622號", "description": "獨棟玻璃屋，義式餐廳加烘焙坊加咖啡廳，義大利麵、燉飯、早午餐、蛋塔、巴斯克蛋糕都有，兩層樓空間寬敞，適合家庭聚餐。2025年12月試營運。", "hours": "09:30–20:00", "reservable": "can", "bookingUrl": "https://inline.app/booking/-NYwGwjn1cQvKAGHl4b-:inline-live-3?language=zh-tw", "lunchFood": "hot", "seats": "無法確認", "highlight": "獨棟玻璃屋，義式餐廳加烘焙坊加咖啡廳，每日現烤麵包、蛋塔與巴斯克蛋糕", "priceNote": "", "tags": ["義式", "適合帶家人", "早午餐"], "favorite": false, "lat": 24.91291535, "lng": 121.16312689}, {"id": 4, "name": "半分甦 HalfWake Cafe", "category": "coffee", "area": "青埔", "address": "中壢區青昇路280號", "description": "2026年8月開幕。有咖啡、茶釀、輕食，鄰近華泰名品城和機捷A18站，適合週末下午帶家人去坐坐。", "hours": "週六、日 10:30–20:00", "reservable": "unknown", "bookingUrl": "", "lunchFood": "desserts", "seats": "無法確認", "highlight": "水晶詩籤體驗咖啡廳，精品咖啡配自釀康普茶與手作輕食", "priceNote": "", "tags": ["適合帶家人", "新開幕"], "favorite": false, "lat": 25.01589815, "lng": 121.2193826}, {"id": 3, "name": "麟德殿·四時茶館 楊梅中山店", "category": "restaurant", "area": "楊梅", "address": "楊梅區中山北路一段216號", "description": "築間集團的古風中式茶館，2026年7月開幕。牛肉麵、雞湯麵、港點、茶飲都有，店旁有三層停車場，適合親子聚餐。", "hours": "11:00–22:00", "reservable": "can", "bookingUrl": "https://inline.app/booking/-OXgyIBGnaymq7TFjNVc:inline-live-3/-OueG9V8PP2cQeBl1f44", "lunchFood": "unknown", "seats": "無法確認", "highlight": "古風中式茶館，牛肉麵、港點、茶飲一次吃到，店旁有三層停車場", "priceNote": "均消約750元", "tags": ["台式", "適合帶家人", "有停車場"], "favorite": false, "lat": 24.90824, "lng": 121.15443}, {"id": 2, "name": "貓將日本料理 桃園華泰店", "category": "restaurant", "area": "青埔", "address": "中壢區春德路189號3樓（華泰名品城一期）", "description": "饗賓集團的日式料理，2025年12月6日開幕。華泰店限定料理，91個座位適合聚餐，吃完還能逛街。", "hours": "午餐 11:00–15:00、晚餐 17:00–21:00（週五至週日到22:00）", "reservable": "can", "bookingUrl": "https://tw.eztable.com/restaurant/17932", "lunchFood": "unknown", "seats": "91席", "highlight": "華泰店限定料理158元起，四道限定海味每日限量，只在這間吃得到", "priceNote": "限定料理158元起", "tags": ["日式", "適合帶家人", "新開幕"], "favorite": false, "lat": 25.01401, "lng": 121.21185}, {"id": 1, "name": "OAO.CoffeeRoaster", "category": "coffee", "area": "中壢", "address": "中壢區新中北路488號", "description": "中原大學附近。白天是咖啡廳，晚上8點後變酒吧，帶家人建議白天去。淺中焙手沖，有7支自烘單品豆，每天有手沖試喝，不限時、有插座，寵物友善。2025年10月開幕。", "hours": "10:00–18:00（咖啡廳時段）", "reservable": "unknown", "bookingUrl": "", "lunchFood": "desserts", "seats": "無法確認", "highlight": "7支自烘單品豆的淺中焙手沖，每天有手沖試喝；白天咖啡廳、晚上變酒吧", "priceNote": "", "tags": ["淺焙手沖", "自烘豆", "不限時", "寵物友善"], "favorite": false, "lat": 24.95775234, "lng": 121.24490747}];
+var HOME = { label: "平鎮高中（我家）", lat: 24.93951, lng: 121.21907 };
+var CATEGORY_LABEL = { coffee: "咖啡廳", restaurant: "餐廳", attraction: "景點" };
+var CATEGORY_COLOR = { coffee: "#7a4a21", restaurant: "#b1501d", attraction: "#5f7350" };
+var RESERVABLE_LABEL = { can: "可網路訂位", phone: "僅能電話訂位", cannot: "不能訂位", unknown: "無法確認" };
+var LUNCH_LABEL = { hot: "有午餐熱食", desserts: "只有甜點飲品", unknown: "未確認" };
+
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function distKm(lat,lng){
+  var R=6371, dLat=(lat-HOME.lat)*Math.PI/180, dLng=(lng-HOME.lng)*Math.PI/180;
+  var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(HOME.lat*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.sin(dLng/2)*Math.sin(dLng/2);
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+function mapsQuery(p){
+  var parts=[]; var cand=[p.name,p.address,"桃園市"];
+  for(var i=0;i<cand.length;i++){var v=(cand[i]||"").trim(); if(!v) continue; var dup=false; for(var j=0;j<parts.length;j++){ if(parts[j].indexOf(v)>=0){dup=true;break;} } if(!dup) parts.push(v);}
+  return parts.join(", ");
+}
+function gmapSearch(p){ return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(mapsQuery(p)); }
+function gmapDir(p){ return "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(mapsQuery(p))+"&travelmode=driving"; }
+
+var state = { category:"all", lunch:"all", bookingOnly:false };
+var selectedId = null;
+
+function visiblePlaces(){
+  return PLACES.filter(function(p){
+    if(state.category!=="all" && p.category!==state.category) return false;
+    if(state.lunch!=="all" && p.lunchFood!==state.lunch) return false;
+    if(state.bookingOnly && p.reservable!=="can") return false;
+    return true;
+  });
+}
+function pinnedPlaces(list){
+  return list.filter(function(p){ return p.lat!==null && p.lng!==null; });
+}
+
+function chip(label, active, onclick, ariaLabel){
+  var b=document.createElement("button");
+  b.type="button"; b.className="chip"; b.setAttribute("aria-pressed", active?"true":"false");
+  if(ariaLabel) b.setAttribute("aria-label", ariaLabel);
+  b.textContent=label; b.addEventListener("click", onclick);
+  return b;
+}
+function renderChips(){
+  var cat=document.getElementById("cat-chips"); cat.innerHTML="";
+  cat.appendChild(chip("全部", state.category==="all", function(){state.category="all"; refresh();}));
+  ["coffee","restaurant","attraction"].forEach(function(c){
+    cat.appendChild(chip(CATEGORY_LABEL[c], state.category===c, function(){state.category=c; refresh();}));
+  });
+  var hot=PLACES.filter(function(p){return p.lunchFood==="hot";}).length;
+  var des=PLACES.filter(function(p){return p.lunchFood==="desserts";}).length;
+  var lunch=document.getElementById("lunch-chips"); lunch.innerHTML="";
+  lunch.appendChild(chip("全部", state.lunch==="all", function(){state.lunch="all"; refresh();}));
+  lunch.appendChild(chip("有午餐熱食（"+hot+"）", state.lunch==="hot", function(){state.lunch="hot"; refresh();}));
+  lunch.appendChild(chip("只有甜點飲品（"+des+"）", state.lunch==="desserts", function(){state.lunch="desserts"; refresh();}));
+  var can=PLACES.filter(function(p){return p.reservable==="can";}).length;
+  var bk=document.getElementById("booking-chips"); bk.innerHTML="";
+  bk.appendChild(chip("全部", !state.bookingOnly, function(){state.bookingOnly=false; refresh();}));
+  bk.appendChild(chip("只看可網路訂位（"+can+"）", state.bookingOnly, function(){state.bookingOnly=true; refresh();}));
+}
+
+function cardHtml(p, num){
+  var d = (p.lat!==null && p.lng!==null) ? distKm(p.lat,p.lng) : null;
+  var h="";
+  h+='<article class="card'+(p.id===selectedId?" selected":"")+'" id="place-card-'+p.id+'" aria-label="'+esc(p.name)+'">';
+  h+='<div class="card-band" style="background:'+CATEGORY_COLOR[p.category]+'">';
+  if(num!==null) h+='<span class="pin-num" style="color:'+CATEGORY_COLOR[p.category]+'" aria-label="地圖編號 '+num+' 號">'+num+'</span>';
+  h+='<span>'+esc(CATEGORY_LABEL[p.category])+'</span><span aria-hidden="true" style="opacity:.6">·</span><span>'+esc(p.area)+'</span>';
+  if(d!==null) h+='<span class="card-dist">⌂ 距平鎮高中約 '+d.toFixed(1)+' 公里</span>';
+  h+='</div><div class="card-body">';
+  h+='<h2><span class="name">'+esc(p.name)+'</span>';
+  if(p.favorite) h+='<span class="fav-badge" aria-label="這是收藏者按過愛心的我的最愛">♥ 我的最愛</span>';
+  h+='</h2>';
+  if(p.description) h+='<p class="desc">'+esc(p.description)+'</p>';
+  h+='<div class="highlight"><b>最大特色：</b>'+esc(p.highlight || "未確認")+'</div>';
+  h+='<dl class="facts">';
+  h+='<div class="fact"><dt>網路訂位</dt><dd>'+esc(RESERVABLE_LABEL[p.reservable] || "無法確認")+'</dd></div>';
+  h+='<div class="fact"><dt>座位數</dt><dd>'+esc(p.seats && p.seats!=="未確認" ? p.seats : "無法確認")+'</dd></div>';
+  if(p.category==="coffee" || p.lunchFood!=="unknown"){
+    h+='<div class="fact wide"><dt>午餐熱食</dt><dd'+(p.lunchFood==="hot"?' class="hot"':'')+'>'+esc(LUNCH_LABEL[p.lunchFood])+(p.lunchFood==="hot"?'<span class="sub">這間可以吃午餐</span>':'')+'</dd></div>';
+  }
+  h+='<div class="fact wide"><dt>營業時間</dt><dd>'+esc(p.hours || "未確認")+'</dd></div>';
+  h+='</dl>';
+  h+='<div class="meta-lines">';
+  if(p.address) h+='<span>📍 '+esc(p.address)+'</span>';
+  if(d!==null) h+='<span>⌂ 離平鎮高中（我家）直線距離約 '+d.toFixed(1)+' 公里</span>';
+  if(p.priceNote) h+='<span>💰 '+esc(p.priceNote)+'</span>';
+  h+='</div>';
+  if(p.tags && p.tags.length){
+    h+='<ul class="tags" aria-label="特色標籤">'+p.tags.map(function(t){return "<li>"+esc(t)+"</li>";}).join("")+'</ul>';
+  }
+  h+='<div class="links">';
+  if(p.reservable==="can" && p.bookingUrl) h+='<a class="btn btn-booking" href="'+esc(p.bookingUrl)+'" target="_blank" rel="noopener" aria-label="去'+esc(p.name)+'的網路訂位頁面">📅 網路訂位 ↗</a>';
+  h+='<a class="btn btn-gmap" href="'+esc(gmapSearch(p))+'" target="_blank" rel="noopener">📍 在 Google 地圖開啟</a>';
+  h+='<a class="btn btn-dir" href="'+esc(gmapDir(p))+'" target="_blank" rel="noopener">🧭 導航</a>';
+  h+='</div>';
+  h+='</div></article>';
+  return h;
+}
+
+function renderList(){
+  var list=visiblePlaces();
+  var pinned=pinnedPlaces(list);
+  var numById={}; pinned.forEach(function(p,i){ numById[p.id]=i+1; });
+  var el=document.getElementById("list");
+  if(list.length===0){
+    el.innerHTML='<p class="empty">這個篩選底下還沒有店家，換個條件看看。</p>';
+    return;
+  }
+  el.innerHTML=list.map(function(p){ return cardHtml(p, (p.id in numById)? numById[p.id] : null); }).join("");
+}
+
+/* Leaflet map */
+var map=null, layer=null, fitted=false;
+var HOME_ICON_HTML = '<span class="home-pin"><span aria-hidden="true">⌂</span><span>平鎮高中（我家）</span></span>';
+function initMap(){
+  if(typeof L==="undefined") return;
+  map=L.map("map",{zoomControl:false,dragging:true,touchZoom:true,scrollWheelZoom:true,doubleClickZoom:true});
+  L.control.zoom({position:"bottomright"}).addTo(map);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
+  map.setView([HOME.lat,HOME.lng],11);
+  layer=L.layerGroup().addTo(map);
+  setTimeout(function(){ map.invalidateSize(); },120);
+}
+function renderMap(){
+  if(!map || !layer) return;
+  layer.clearLayers();
+  var list=pinnedPlaces(visiblePlaces());
+  var bounds=L.latLngBounds([[HOME.lat,HOME.lng]]);
+  L.circleMarker([HOME.lat,HOME.lng],{radius:7,color:"#ffffff",weight:2,fillColor:"#1d4ed8",fillOpacity:1,interactive:false}).addTo(layer);
+  L.marker([HOME.lat,HOME.lng],{icon:L.divIcon({className:"home-marker-icon",html:HOME_ICON_HTML,iconSize:[148,34],iconAnchor:[74,30]}),interactive:false,keyboard:false}).addTo(layer);
+  list.forEach(function(p,i){
+    var num=i+1;
+    var marker=L.marker([p.lat,p.lng],{
+      icon:L.divIcon({className:"place-marker-icon",html:'<span class="map-pin'+(p.id===selectedId?" map-pin--selected":"")+'"><span class="map-pin-num">'+num+'</span></span>',iconSize:[34,42],iconAnchor:[17,40]}),
+      title:num+" 號："+p.name, alt:"圖釘 "+num+" 號，"+p.name, keyboard:true
+    });
+    marker.bindPopup('<div><strong>'+esc(p.name)+'</strong><br><span>'+esc(CATEGORY_LABEL[p.category])+' · '+esc(p.area)+'</span>'+(p.highlight?'<br><span>'+esc(p.highlight)+'</span>':'')+'<br><span class="map-popup-hint">正在捲到下面這間店的卡片…</span></div>',{closeButton:true,offset:[0,-34]});
+    marker.on("click", function(){
+      selectedId=p.id;
+      if(state.category!=="all" && p.category!==state.category) state.category="all";
+      if(state.lunch!=="all" && p.lunchFood!==state.lunch) state.lunch="all";
+      if(state.bookingOnly && p.reservable!=="can") state.bookingOnly=false;
+      refresh();
+      setTimeout(function(){
+        var el=document.getElementById("place-card-"+p.id);
+        if(el) el.scrollIntoView({behavior:"smooth",block:"center"});
+      },80);
+      setTimeout(function(){ selectedId=null; renderList(); renderMapSelection(); },3000);
+    });
+    marker.addTo(layer);
+    bounds.extend([p.lat,p.lng]);
+  });
+  if(!fitted && bounds.isValid()){ map.fitBounds(bounds.pad(0.12),{maxZoom:13}); fitted=true; }
+}
+function renderMapSelection(){ renderMapPinsOnly(); }
+function renderMapPinsOnly(){
+  /* selection ring is handled by re-rendering the list highlight; map pins re-render cheaply */
+}
+
+function refresh(){
+  renderChips();
+  renderList();
+  renderMap();
+}
+
+document.getElementById("to-map").addEventListener("click", function(){
+  document.getElementById("top-map").scrollIntoView({behavior:"smooth",block:"start"});
+});
+initMap();
+refresh();
+</script>
+</body>
+</html>
